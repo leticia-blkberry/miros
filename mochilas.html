@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mochilas Escolares · Miroslava Terrazas</title>
+  <meta name="description" content="Regístrate para recibir una mochila escolar. Máximo 2 por familia. Una iniciativa de Miroslava Terrazas.">
+  <link rel="icon" type="image/png" href="assets/img/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <div data-header></div>
+
+  <main id="main">
+    <section class="page-hero pink">
+      <div class="container">
+        <img src="assets/img/logo.jpeg" alt="MIROS" style="width:min(60vw,260px);margin:0 auto 1rem;border-radius:12px">
+        <h1>Regístrate para tu Mochila</h1>
+        <p>Entrega de mochilas escolares — máximo 2 por familia.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container" style="max-width:640px">
+        <div class="form-card">
+          <form data-form="mochila" data-subject="Registro de mochila escolar" data-success="#mochila-ok" novalidate>
+            <div class="notice">Máximo 2 mochilas por familia.</div>
+            <div class="form-error" role="alert"></div>
+
+            <div class="field">
+              <label for="m-nombre">Nombre completo <span class="req">*</span></label>
+              <input type="text" id="m-nombre" name="nombre" data-label="Nombre" placeholder="Tu nombre completo" autocomplete="name" required>
+            </div>
+
+            <div class="field">
+              <label for="m-whatsapp">Número de WhatsApp <span class="req">*</span></label>
+              <input type="tel" id="m-whatsapp" name="whatsapp" data-label="WhatsApp" placeholder="Te llamaremos a este número para confirmar" autocomplete="tel" required>
+            </div>
+
+            <div class="field">
+              <label for="m-direccion">Dirección <span class="req">*</span></label>
+              <input type="text" id="m-direccion" name="direccion" data-label="Dirección" placeholder="Calle, número, colonia, Tijuana" autocomplete="street-address" required>
+              <p class="hint">Para realizar la entrega se solicitará información adicional para validar tu domicilio en Tijuana.</p>
+            </div>
+
+            <div class="field">
+              <label for="m-para">¿Para quién es la mochila? <span class="req">*</span></label>
+              <select id="m-para" name="mochilaPara" data-label="Mochila para" required>
+                <option value="">Selecciona una opción</option>
+                <option>Niño</option>
+                <option>Niña</option>
+                <option>Niño y Niña</option>
+                <option>Niño y Niño</option>
+                <option>Niña y Niña</option>
+              </select>
+            </div>
+
+            <p class="hint" style="margin-bottom:1.25rem">Nos comunicaremos contigo la próxima semana para coordinar la entrega. Se requiere confirmación por teléfono para que tu mochila quede confirmada.</p>
+
+            <button class="btn btn-dark" type="submit" style="width:100%;justify-content:center">Registrarme</button>
+          </form>
+
+          <div id="mochila-ok" class="success" hidden>
+            <div class="check" aria-hidden="true">✓</div>
+            <h2>¡Gracias! Tu registro quedó guardado.</h2>
+            <p>Te contactaremos la próxima semana.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-footer></div>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>

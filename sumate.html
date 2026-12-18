@@ -1,0 +1,98 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Súmate · Miroslava Terrazas</title>
+  <meta name="description" content="Juntos podemos hacer más. Conectémonos y construyamos el Tijuana que queremos.">
+  <link rel="icon" type="image/png" href="assets/img/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <div data-header></div>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <h1>Súmate</h1>
+        <p>Juntos podemos hacer más. Conectémonos y construyamos el Tijuana que queremos.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container split" style="align-items:start">
+        <div class="reveal">
+          <h2 class="section-title">Hablemos</h2>
+          <p class="lead">Ya sea que quieras colaborar en un proyecto, necesites mentoría, o simplemente quieras compartir ideas, estoy aquí para escucharte. Cada conversación es una oportunidad para crear algo significativo.</p>
+          <ul class="contact-list">
+            <li>
+              <span class="icon navy"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/></svg></span>
+              <div><strong>Email</strong><a href="mailto:contacto@miroslavaterrazas.com">contacto@miroslavaterrazas.com</a></div>
+            </li>
+            <li>
+              <span class="icon gold"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg></span>
+              <div><strong>Ubicación</strong>Tijuana, Baja California, México</div>
+            </li>
+            <li>
+              <span class="icon pink"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 8h1a4 4 0 1 1 0 8h-1"/><path d="M3 8h14v9a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4Z"/></svg></span>
+              <div><strong>Punto de Encuentro</strong>Caliso Coffee — Donde la comunidad se conecta</div>
+            </li>
+          </ul>
+          <h3 style="font-size:1.1rem">Sígueme en Redes</h3>
+          <div data-socials></div>
+        </div>
+
+        <div class="form-card reveal">
+          <form data-form="contacto" data-subject="Mensaje desde el sitio — Súmate" data-success="#contacto-ok" novalidate>
+            <h2>Envíame un Mensaje</h2>
+            <div class="form-error" role="alert"></div>
+            <div class="field">
+              <label for="c-name">Nombre Completo <span class="req">*</span></label>
+              <input type="text" id="c-name" name="name" data-label="Nombre" placeholder="Tu nombre" autocomplete="name" required>
+            </div>
+            <div class="field">
+              <label for="c-email">Email <span class="req">*</span></label>
+              <input type="email" id="c-email" name="email" data-label="Email" placeholder="tu@email.com" autocomplete="email" required>
+            </div>
+            <div class="field">
+              <label for="c-phone">Teléfono (Opcional)</label>
+              <input type="tel" id="c-phone" name="phone" data-label="Teléfono" placeholder="+52 664 000 0000" autocomplete="tel">
+            </div>
+            <div class="field">
+              <label for="c-message">Mensaje <span class="req">*</span></label>
+              <textarea id="c-message" name="message" data-label="Mensaje" placeholder="Cuéntame cómo podemos trabajar juntos..." required></textarea>
+            </div>
+            <button class="btn btn-dark" type="submit" style="width:100%;justify-content:center">Enviar Mensaje</button>
+          </form>
+          <div id="contacto-ok" class="success" hidden>
+            <div class="check" aria-hidden="true">✓</div>
+            <h2>¡Gracias por escribir!</h2>
+            <p>Te responderé muy pronto.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section white">
+      <div class="container split">
+        <figure class="photo-card wide reveal" style="margin:0">
+          <img src="assets/img/caliso-coffee.jpeg" alt="Caliso Coffee, cafetería de Miroslava Terrazas y punto de encuentro comunitario en Tijuana" loading="lazy">
+          <figcaption><h3>Donde la Comunidad se Conecta</h3><p>Café de calidad, conversaciones significativas</p></figcaption>
+        </figure>
+        <div class="reveal">
+          <p class="eyebrow">Tijuana, Baja California</p>
+          <h2 class="section-title">Caliso Coffee</h2>
+          <p class="lead">Mi café es más que un negocio, es un punto de encuentro para la comunidad. Ven a tomar un café y conversemos sobre cómo podemos hacer crecer Tijuana juntos.</p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-footer></div>
+  <script src="assets/js/main.js"></script>
+  <script>document.querySelector("[data-socials]").outerHTML = socialLinks();</script>
+</body>
+</html>

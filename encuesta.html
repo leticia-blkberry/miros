@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>¿Qué te mueve? · Miroslava Terrazas</title>
+  <meta name="description" content="Descubre tu perfil de agente de cambio en Tijuana: Constructor, Guardián o Corazón.">
+  <link rel="icon" type="image/png" href="assets/img/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <div data-header></div>
+
+  <main id="main">
+    <section class="page-hero pink">
+      <div class="container">
+        <h1>¿Qué te mueve?</h1>
+        <p>Descubre tu perfil de agente de cambio y cómo puedes contribuir mejor a Tijuana</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container narrow">
+        <div class="quiz" id="quiz" aria-live="polite"></div>
+      </div>
+    </section>
+  </main>
+
+  <div data-footer></div>
+  <script src="assets/js/main.js"></script>
+  <script>
+    const QUESTIONS = [
+      { q: "¿Cuál es el reto que más te frustra?", options: [["Falta de oportunidades", "A"], ["Abandono ambiental", "B"], ["Desigualdad social", "C"]] },
+      { q: "¿Cómo ayudarías?", options: [["Mentoreando", "A"], ["Limpiando/Rescatando", "B"], ["Donando/Conectando", "C"]] },
+      { q: "¿Tu rol actual?", options: [["Creador/Emprendedor", "A"], ["Defensor/Ciudadano", "B"], ["Alma/Voluntario", "C"]] },
+    ];
+    const RESULTS = {
+      A: { emoji: "🏗️", title: "Eres un Constructor", text: "Tu enfoque está en crear oportunidades y construir futuros. Ves el potencial donde otros ven obstáculos. Tu contribución al cambio viene a través de la innovación, el emprendimiento y la mentoría. Tijuana necesita constructores como tú que transformen ideas en realidades que generen empleo y prosperidad." },
+      B: { emoji: "🌳", title: "Eres un Guardián", text: "Tu pasión está en proteger y preservar. Te importa el medio ambiente, los espacios públicos y el futuro sostenible de nuestra ciudad. Tu contribución al cambio viene a través de la defensa activa, la educación ambiental y la acción directa. Tijuana necesita guardianes como tú que protejan lo que es de todos." },
+      C: { emoji: "❤️", title: "Eres el Corazón", text: "Tu fortaleza está en la empatía y la acción solidaria. Te mueve ayudar directamente a quienes más lo necesitan. Tu contribución al cambio viene a través del servicio, la generosidad y la construcción de redes de apoyo. Tijuana necesita corazones como el tuyo que recuerden que nadie debe quedarse atrás." },
+    };
+
+    const box = document.getElementById("quiz");
+    let step = 0;
+    let answers = [];
+
+    function renderQuestion() {
+      const { q, options } = QUESTIONS[step];
+      box.innerHTML = `
+        <p class="eyebrow">Pregunta ${step + 1} de ${QUESTIONS.length}</p>
+        <div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="${QUESTIONS.length}" aria-valuenow="${step}"><span style="width:${(step / QUESTIONS.length) * 100}%"></span></div>
+        <h2>${q}</h2>
+        <div class="options">${options.map(([label, v]) => `<button class="option" data-v="${v}">${label}</button>`).join("")}</div>`;
+      box.querySelectorAll(".option").forEach((b) => b.addEventListener("click", () => {
+        answers.push(b.dataset.v);
+        step++;
+        step < QUESTIONS.length ? renderQuestion() : renderResult();
+      }));
+      if (step > 0) box.querySelector(".option").focus();
+    }
+
+    function renderResult() {
+      const count = { A: 0, B: 0, C: 0 };
+      answers.forEach((a) => count[a]++);
+      const max = Math.max(count.A, count.B, count.C);
+      const key = Object.keys(count).find((k) => count[k] === max);
+      const r = RESULTS[key];
+      box.innerHTML = `
+        <div class="result-head result-${key}">
+          <div class="emoji" aria-hidden="true">${r.emoji}</div>
+          <p class="eyebrow" style="color:rgba(255,255,255,.85)">Tu perfil de agente de cambio</p>
+          <h2>${r.title}</h2>
+        </div>
+        <p class="lead">${r.text}</p>
+        <div class="actions" style="margin-top:1.5rem">
+          <a class="btn btn-primary" href="sumate.html">Súmate al movimiento <span class="arrow">→</span></a>
+          <button class="btn btn-outline" id="restart">Volver a empezar</button>
+        </div>`;
+      document.getElementById("restart").addEventListener("click", () => { step = 0; answers = []; renderQuestion(); });
+    }
+
+    renderQuestion();
+  </script>
+</body>
+</html>

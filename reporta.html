@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reporta un Bache · Miroslava Terrazas</title>
+  <meta name="description" content="Ayúdanos a ubicar baches en tu colonia de Tijuana.">
+  <link rel="icon" type="image/png" href="assets/img/favicon-32.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Work+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="assets/css/styles.css">
+</head>
+<body>
+  <div data-header></div>
+
+  <main id="main">
+    <section class="page-hero gold">
+      <div class="container">
+        <h1>Reporta un Bache</h1>
+        <p>Ayúdanos a ubicar baches en tu colonia.</p>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="container" style="max-width:680px">
+        <div class="form-card">
+          <form data-form="bache" data-subject="Reporte de bache" data-success="#bache-ok" novalidate>
+            <h2>Reporta un bache</h2>
+            <div class="form-error" role="alert"></div>
+
+            <div class="field">
+              <span id="foto-label" style="display:block;font-weight:600;font-size:.92rem;color:var(--navy-700);margin-bottom:.45rem">Foto del bache <span class="req">*</span></span>
+              <label class="dropzone" aria-labelledby="foto-label">
+                <input type="file" name="foto" accept="image/*" capture="environment" required>
+                <strong>📷 Toca para subir una foto</strong>
+                <small>Solo imágenes</small>
+              </label>
+            </div>
+
+            <div class="field">
+              <label for="b-nombre">Nombre</label>
+              <input type="text" id="b-nombre" name="nombre" data-label="Nombre" placeholder="Tu nombre (opcional)" autocomplete="name">
+            </div>
+
+            <div class="field">
+              <label for="b-contacto">Correo o WhatsApp</label>
+              <input type="text" id="b-contacto" name="contacto" data-label="Contacto" placeholder="tu@email.com o +52 664 000 0000">
+              <p class="hint">Esto es para comunicarnos contigo cuando reparemos el bache. No será de uso público.</p>
+            </div>
+
+            <div class="field">
+              <label for="b-colonia">Colonia <span class="req">*</span></label>
+              <input type="text" id="b-colonia" name="colonia" data-label="Colonia" placeholder="Nombre de tu colonia" required>
+            </div>
+
+            <div class="field">
+              <label for="b-calle">Calle y referencia <span class="req">*</span></label>
+              <input type="text" id="b-calle" name="calle-referencia" data-label="Calle y referencia" placeholder="Ej. entre calle X y Y, o frente a..." required>
+            </div>
+
+            <fieldset class="field">
+              <legend>¿Este bache corresponde a tu área de trabajo, vivienda o recreación?</legend>
+              <div class="choices inline">
+                <label class="choice"><input type="radio" name="area" value="Trabajo" data-label="Área"> Trabajo</label>
+                <label class="choice"><input type="radio" name="area" value="Vivienda"> Vivienda</label>
+                <label class="choice"><input type="radio" name="area" value="Recreación"> Recreación</label>
+                <label class="choice"><input type="radio" name="area" value="Otro"> Otro</label>
+              </div>
+            </fieldset>
+
+            <div class="field">
+              <label for="b-desc">¿Te pasó algo a ti o a alguien que conoces en este bache? Cuéntanos qué ocurrió.</label>
+              <textarea id="b-desc" name="descripcion" data-label="Descripción" placeholder="Describe el tamaño, peligro, o cualquier detalle relevante..."></textarea>
+            </div>
+
+            <fieldset class="field">
+              <legend>¿El bache tiene agua? <span class="req">*</span></legend>
+              <div class="choices">
+                <label class="choice"><input type="radio" name="agua" value="No, está seco" data-label="¿Tiene agua?" required> No, está seco</label>
+                <label class="choice"><input type="radio" name="agua" value="Solo cuando llueve"> Solo cuando llueve</label>
+                <label class="choice"><input type="radio" name="agua" value="Casi siempre tiene agua"> Casi siempre tiene agua (fuga, escurrimiento o agua de casas)</label>
+                <label class="choice"><input type="radio" name="agua" value="No sé"> No sé</label>
+              </div>
+            </fieldset>
+
+            <button class="btn btn-dark" type="submit" style="width:100%;justify-content:center">Enviar reporte</button>
+          </form>
+
+          <div id="bache-ok" class="success" hidden>
+            <div class="check" aria-hidden="true">✓</div>
+            <h2>¡Gracias por tu reporte!</h2>
+            <p>Con tu ayuda ubicamos los baches de Tijuana. Te contactaremos cuando lo reparemos.</p>
+            <a class="btn btn-outline" href="reporta.html">Reportar otro bache</a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div data-footer></div>
+  <script src="assets/js/main.js"></script>
+</body>
+</html>
