@@ -7,7 +7,15 @@
   const BEST_KEY = "miros-bache-best";
   const LANES = 3;
   const START_LIVES = 3;
-  const MAX_OPEN = 7;
+  const MAX_OPEN = 6;
+  const WORKER_KEY = "miros-bache-worker";
+  const ACTION_TIME = 0.14; // seconds per shovel scoop or tamper hit
+
+  // The two playable workers. Both use hand tools: a shovel (pala) and a hand tamper (pisón).
+  const LOOKS = {
+    mujer: { label: "Trabajadora", skin: "#f0c3a0", hair: "#e2b866", hat: "#f2c4d3", shirt: "#e9a3bb", pants: "#5b7bb0", boots: "#8a6a4a", glove: "#f29ab9" },
+    hombre: { label: "Trabajador", skin: "#b97f55", hair: "#2e2620", hat: "#f5c518", hatEdge: "#c99a00", shirt: "#ff8a1f", undershirt: "#6b7280", pants: "#4a4f5a", boots: "#5a4632", glove: "#e0b25a", vest: true },
+  };
 
   const COLORS = {
     sidewalk: "#e9e1d3",
@@ -29,7 +37,7 @@
   const CSS = `
   .bg-overlay{position:fixed;inset:0;z-index:1000;background:#283543;font-family:var(--font-body,system-ui,sans-serif);color:#fff;touch-action:none;user-select:none;-webkit-user-select:none}
   .bg-overlay [hidden]{display:none!important}
-  .bg-overlay canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
+  .bg-overlay > canvas{position:absolute;inset:0;width:100%;height:100%;display:block;cursor:crosshair}
   .bg-hud{position:absolute;inset:0 0 auto;display:flex;justify-content:space-between;align-items:center;gap:1rem;padding:.75rem 1rem;background:linear-gradient(rgba(26,26,26,.75),transparent);pointer-events:none;font-weight:700}
   .bg-hud .bg-score{font-family:var(--font-display,system-ui);font-size:1.5rem}
   .bg-hud .bg-mult{display:inline-block;margin-left:.5rem;padding:.1rem .5rem;border-radius:99px;background:#f2c4d3;color:#1a1a1a;font-size:.85rem;vertical-align:middle}
@@ -51,6 +59,13 @@
   .bg-btn:hover{background:#eeb3c6}
   .bg-btn.bg-outline{background:transparent;border-color:#3d4e66;color:#324154}
   .bg-btn:focus-visible,.bg-close:focus-visible{outline:3px solid #c97097;outline-offset:2px}
+  .bg-pick-label{font-size:.78rem;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:#4a5d7a;margin:0 0 .5rem}
+  .bg-pick{display:flex;gap:.75rem;justify-content:center;margin:0 0 1.1rem}
+  .bg-pick button{flex:1;max-width:150px;border:3px solid #d8dee8;border-radius:16px;background:#faf7f2;padding:.5rem .5rem .6rem;cursor:pointer;font:700 .95rem var(--font-body,system-ui);color:#324154;transition:border-color .15s,background .15s}
+  .bg-pick button:hover{border-color:#e7a6bf}
+  .bg-pick button[aria-pressed="true"]{border-color:#c97097;background:#fdf4f7}
+  .bg-pick button:focus-visible{outline:3px solid #c97097;outline-offset:2px}
+  .bg-pick canvas{display:block;width:96px;height:120px;margin:0 auto .25rem}
   .bg-new{display:inline-block;background:#f5efe2;color:#8f6f40;border-radius:99px;padding:.2rem .7rem;font-weight:700;font-size:.85rem;margin-bottom:.75rem}
   `;
 
@@ -59,6 +74,8 @@
   const lerp = (a, b, t) => a + (b - a) * Math.min(1, Math.max(0, t));
   const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
   const readBest = () => { try { return Number(localStorage.getItem(BEST_KEY)) || 0; } catch { return 0; } };
+  const readWorker = () => { try { const v = localStorage.getItem(WORKER_KEY); return LOOKS[v] ? v : "mujer"; } catch { return "mujer"; } };
+  const saveWorker = (v) => { try { localStorage.setItem(WORKER_KEY, v); } catch { /* private mode */ } };
   const saveBest = (v) => { try { localStorage.setItem(BEST_KEY, String(v)); } catch { /* private mode */ } };
 
   let root, canvas, ctx, hud, screens, lastFocus;
@@ -67,12 +84,14 @@
   let raf = 0, lastT = 0;
   let game;
   let trees = [];
+  let workerKind = readWorker();
 
   function newGame() {
     return {
       t: 0, score: 0, fixed: 0, lives: START_LIVES, streak: 0,
       potholes: [], cars: [], particles: [], texts: [],
       nextHole: 0.6, nextCar: 1.2, shake: 0, idSeq: 1,
+      worker: { x: laneX(1), y: H * 0.93, target: null, queue: 0, act: 0, tool: "pala", face: 1, walk: null, walkT: 0 },
     };
   }
 
@@ -100,8 +119,14 @@
           <p class="bg-kicker">🕳️ Encontraste el juego secreto</p>
           <h2>¡Tapa el Bache!</h2>
           <p>Tijuana es de quien la trabaja, la cuida y la hace suya. Hoy te toca a ti.</p>
+          <p class="bg-pick-label" id="bg-pick-label">¿Quién tapa los baches hoy?</p>
+          <div class="bg-pick" role="group" aria-labelledby="bg-pick-label">
+            <button type="button" data-worker="mujer" aria-pressed="true"><canvas aria-hidden="true"></canvas>Trabajadora</button>
+            <button type="button" data-worker="hombre" aria-pressed="false"><canvas aria-hidden="true"></canvas>Trabajador</button>
+          </div>
           <ul>
-            <li>Toca los baches varias veces para taparlos.</li>
+            <li>Toca un bache y tu personaje corre a taparlo.</li>
+            <li>Toca varias veces: con la pala lo rellena y con el pisón lo compacta.</li>
             <li>Si un carro cae en un bache, pierdes una vida ❤️ y el bache crece.</li>
             <li>Los baches chiquitos dan más puntos. ¡No los dejes crecer!</li>
           </ul>
@@ -121,12 +146,13 @@
           <div class="bg-new" data-new-best hidden>¡Nuevo récord!</div>
           <p data-final-text></p>
           <button class="bg-btn" type="button" data-action="start">Jugar otra vez</button>
+          <button class="bg-btn bg-outline" type="button" data-action="menu">Cambiar personaje</button>
           <a class="bg-btn bg-outline" href="reporta.html">Reporta un bache real</a>
         </div>
       </div>`;
     document.body.appendChild(root);
 
-    canvas = root.querySelector("canvas");
+    canvas = root.querySelector(":scope > canvas");
     ctx = canvas.getContext("2d");
     hud = {
       score: root.querySelector(".bg-score"),
@@ -140,10 +166,31 @@
     root.querySelector(".bg-close").addEventListener("click", close);
     root.querySelectorAll('[data-action="start"]').forEach((b) => b.addEventListener("click", start));
     root.querySelector('[data-action="resume"]').addEventListener("click", resume);
+    root.querySelector('[data-action="menu"]').addEventListener("click", () => { state = "intro"; game = newGame(); updateHud(); showScreen("intro"); });
+    root.querySelectorAll("[data-worker]").forEach((b) => b.addEventListener("click", () => {
+      workerKind = b.dataset.worker;
+      saveWorker(workerKind);
+      syncPicker();
+    }));
     canvas.addEventListener("pointerdown", onPointer);
     window.addEventListener("resize", resize);
     document.addEventListener("keydown", onKey);
     document.addEventListener("visibilitychange", () => { if (document.hidden && state === "playing") pause(); });
+  }
+
+  function syncPicker() {
+    const r = Math.min(window.devicePixelRatio || 1, 2);
+    root.querySelectorAll("[data-worker]").forEach((b) => {
+      const kind = b.dataset.worker;
+      b.setAttribute("aria-pressed", String(kind === workerKind));
+      const cv = b.querySelector("canvas");
+      cv.width = 96 * r;
+      cv.height = 120 * r;
+      const c2 = cv.getContext("2d");
+      c2.setTransform(r, 0, 0, r, 0, 0);
+      c2.clearRect(0, 0, 96, 120);
+      drawWorker(c2, 42, 114, 94, kind, { face: 1, tool: kind === "mujer" ? "pala" : "pison", phase: -1, walk: null });
+    });
   }
 
   function showScreen(name) {
@@ -184,11 +231,12 @@
   const holeR = (p) => holeBase() * (1 + 0.38 * p.stage);
   const holePos = (p) => ({ x: laneX(p.lane) + p.jit * road.laneW, y: p.ry * H });
   const carSize = () => ({ w: road.laneW * 0.52, h: road.laneW * 0.9 });
+  const workerSize = () => road.laneW * 0.5;
 
   /* ---------- game rules ---------- */
-  function multiplier() { return 1 + Math.floor(game.streak / 5); }
+  function multiplier() { return Math.min(5, 1 + Math.floor(game.streak / 5)); }
 
-  function difficulty() { return Math.min(1, game.t / 100); } // 0 → 1 over ~100 s
+  function difficulty() { return Math.min(1, game.t / 150); } // 0 → 1 over ~150 s
 
   function spawnHole() {
     const open = game.potholes.filter((p) => !p.fixed);
@@ -204,8 +252,22 @@
         const b = holePos(q);
         return Math.hypot(a.x - b.x, a.y - b.y) > holeBase() * 4.2;
       });
-      if (clear) { game.potholes.push(p); return; }
+      if (clear && !carArrivesSoon(p, 1.6)) { game.potholes.push(p); return; }
     }
+  }
+
+  // True when a car is on top of the spot or will reach it within `secs`: no pothole may open there,
+  // so every hit is one the player could have prevented.
+  function carArrivesSoon(p, secs) {
+    const { h } = carSize();
+    const { y } = holePos(p);
+    const r = holeR(p);
+    return game.cars.some((c) => {
+      if (c.lane !== p.lane) return false;
+      const front = c.ry * H + h / 2, back = c.ry * H - h / 2;
+      if (back <= y + r && front >= y - r) return true;
+      return front < y && (y - front) / (c.speed * H) < secs;
+    });
   }
 
   function spawnCar() {
@@ -215,15 +277,16 @@
     const tooClose = game.cars.some((c) => c.lane === lane && c.ry * H < h * 1.6);
     if (tooClose) return;
     const crossTime = lerp(3.4, 1.7, difficulty()) * rand(0.9, 1.15); // seconds to cross the screen
-    game.cars.push({ lane, ry: -h / H, speed: 1 / crossTime, color: pick(COLORS.cars), hits: new Set(), shake: 0 });
+    game.cars.push({ lane, ry: -h / H, speed: 1 / crossTime, v: 1 / crossTime, color: pick(COLORS.cars), hits: new Set(), shake: 0, honked: false });
   }
 
   function needFor(p) { return p.stage + 2; } // taps to fill: 2, 3, 4
 
-  function tapHole(p, x, y) {
+  function tapHole(p, x, y, tool) {
     p.progress += 1;
     p.pop = 1;
-    burst(x, y, 6, ["#6b6f77", "#8a8f98", "#2b2e33"]);
+    if (tool === "pison") burst(x, y, 9, ["#d8d2c4", "#b9b2a3", "#8a8f98"]); // dust from the tamper
+    else burst(x, y, 6, ["#2b2e33", "#17191d", "#4a4e55"]); // asphalt from the shovel
     if (p.progress >= needFor(p)) {
       p.fixed = true;
       p.fixT = 0;
@@ -305,9 +368,49 @@
       const d = Math.hypot(q.x - x, q.y - y);
       if (d < holeR(p) + slack && d < bestD) { best = p; bestD = d; }
     }
-    if (best) {
-      const q = holePos(best);
-      tapHole(best, q.x, q.y);
+    if (best) commandWorker(best);
+  }
+
+  // Each tap on a pothole queues one tool action; tapping a different pothole sends the worker there.
+  function commandWorker(p) {
+    const w = game.worker;
+    const left = needFor(p) - p.progress;
+    if (w.target === p) w.queue = Math.min(w.queue + 1, left);
+    else { w.target = p; w.queue = 1; w.act = 0; }
+    p.pop = 1;
+  }
+
+  function updateWorker(dt) {
+    const w = game.worker;
+    const u = workerSize() / 100;
+    if (w.target && (w.target.fixed || !game.potholes.includes(w.target))) { w.target = null; w.queue = 0; w.act = 0; }
+    if (!w.target) { w.walk = null; return; }
+
+    const p = w.target, q = holePos(p), r = holeR(p);
+    const side = q.x >= road.x + road.w / 2 ? 1 : -1; // stand on the outer side of the pothole
+    const sx = q.x + side * (r + 14 * u), sy = q.y + 6 * u;
+    const dx = sx - w.x, dy = sy - w.y, dist = Math.hypot(dx, dy);
+    if (dist > 2) {
+      const step = Math.min(dist, Math.max(W, H) * 1.25 * dt);
+      w.x += (dx / dist) * step;
+      w.y += (dy / dist) * step;
+      w.walkT += dt;
+      w.walk = w.walkT;
+      if (Math.abs(dx) > 1) w.face = dx > 0 ? 1 : -1;
+      return;
+    }
+    w.walk = null;
+    w.face = -side;
+    if (w.act > 0) {
+      w.act -= dt;
+      if (w.act <= 0) {
+        w.act = 0;
+        w.queue -= 1;
+        tapHole(p, q.x, q.y, w.tool);
+      }
+    } else if (w.queue > 0) {
+      w.tool = p.progress + 1 >= needFor(p) ? "pison" : "pala"; // shovel to fill, tamper for the last hit
+      w.act = ACTION_TIME;
     }
   }
 
@@ -324,13 +427,14 @@
     const g = game;
     g.t += dt;
     const d = difficulty();
+    const rush = 1 + Math.max(0, g.t - 150) / 120; // after full speed, keep tightening so every game ends
 
     g.nextHole -= dt;
-    if (g.nextHole <= 0) { spawnHole(); g.nextHole = lerp(1.9, 0.75, d) * rand(0.8, 1.2); }
+    if (g.nextHole <= 0) { spawnHole(); g.nextHole = (lerp(2.2, 0.8, d) * rand(0.8, 1.2)) / rush; }
     g.nextCar -= dt;
-    if (g.nextCar <= 0) { spawnCar(); g.nextCar = lerp(1.5, 0.5, d) * rand(0.75, 1.25); }
+    if (g.nextCar <= 0) { spawnCar(); g.nextCar = (lerp(1.6, 0.55, d) * rand(0.75, 1.25)) / rush; }
 
-    const growEvery = lerp(5, 3, d);
+    const growEvery = lerp(6.5, 3.5, d);
     for (const p of g.potholes) {
       p.pop = Math.max(0, p.pop - dt * 5);
       if (p.fixed) { p.fixT += dt; continue; }
@@ -339,11 +443,25 @@
     }
     g.potholes = g.potholes.filter((p) => !(p.fixed && p.fixT > 6));
 
+    updateWorker(dt);
+
     const { w: cw, h: ch } = carSize();
+    const wk = g.worker, u = workerSize() / 100;
     for (const c of g.cars) {
-      c.ry += c.speed * dt;
+      // brake for the car ahead and for the worker: nobody gets run over
+      const cx0 = laneX(c.lane), front = c.ry * H + ch / 2;
+      let gap = Infinity, byWorker = false;
+      for (const o of g.cars) if (o !== c && o.lane === c.lane && o.ry > c.ry) gap = Math.min(gap, o.ry * H - ch / 2 - front);
+      if (Math.abs(wk.x - cx0) < cw * 0.5 + 10 * u) {
+        const wg = wk.y - 30 * u - front;
+        if (wg > -ch * 0.5 && wg < gap) { gap = wg; byWorker = true; }
+      }
+      const stop = gap < ch * 0.18;
+      if (stop && byWorker && !c.honked) { c.honked = true; floatText(cx0, front + 14, "¡Pip pip!", "#fff"); }
+      c.v = stop ? 0 : c.v + (c.speed - c.v) * Math.min(1, dt * 4);
+      c.ry += c.v * dt;
       c.shake = Math.max(0, c.shake - dt);
-      const cx = laneX(c.lane), cy = c.ry * H;
+      const cx = cx0, cy = c.ry * H;
       for (const p of g.potholes) {
         if (p.fixed || c.hits.has(p.id) || p.lane !== c.lane) continue;
         const q = holePos(p);
@@ -363,14 +481,118 @@
   }
 
   /* ---------- draw ---------- */
-  function roundRect(x, y, w, h, r) {
-    ctx.beginPath();
-    ctx.moveTo(x + r, y);
-    ctx.arcTo(x + w, y, x + w, y + h, r);
-    ctx.arcTo(x + w, y + h, x, y + h, r);
-    ctx.arcTo(x, y + h, x, y, r);
-    ctx.arcTo(x, y, x + w, y, r);
-    ctx.closePath();
+  function rrect(c, x, y, w, h, r) {
+    c.beginPath();
+    c.moveTo(x + r, y);
+    c.arcTo(x + w, y, x + w, y + h, r);
+    c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r);
+    c.arcTo(x, y, x + w, y, r);
+    c.closePath();
+  }
+  const roundRect = (x, y, w, h, r) => rrect(ctx, x, y, w, h, r);
+
+  /* Draw a worker standing at (x, y) = feet, S px tall, facing right when pose.face is 1.
+     pose.tool: "pala" (shovel) | "pison" (hand tamper); pose.phase: 0→1 during a tool action, -1 idle;
+     pose.walk: running time while moving, null when standing. */
+  function drawWorker(c, x, y, S, kind, pose) {
+    const L = LOOKS[kind] || LOOKS.mujer, u = S / 100, TAU = Math.PI * 2;
+    const walking = pose.walk != null;
+    const sw = walking ? Math.sin(pose.walk * 16) : 0;
+    const bob = walking ? Math.abs(sw) * 3 * u : 0;
+    const t = pose.phase >= 0 ? Math.sin(pose.phase * Math.PI) : 0;
+    const R = (x0, y0, w0, h0, r0, fill) => { rrect(c, x0 * u, y0 * u, w0 * u, h0 * u, r0 * u); c.fillStyle = fill; c.fill(); };
+    const dot = (cx, cy, r) => { c.beginPath(); c.arc(cx * u, cy * u, r * u, 0, TAU); c.fill(); };
+    const seg = (x1, y1, x2, y2) => { c.beginPath(); c.moveTo(x1 * u, y1 * u); c.lineTo(x2 * u, y2 * u); c.stroke(); };
+
+    c.save();
+    c.translate(x, y);
+    c.fillStyle = "rgba(0,0,0,.28)";
+    c.beginPath(); c.ellipse(0, 0, 22 * u, 6 * u, 0, 0, TAU); c.fill();
+    c.scale(pose.face || 1, 1);
+    c.translate(0, -bob);
+    c.lineCap = "round";
+
+    if (kind === "mujer") R(-14, -96, 24, 40, 10, L.hair); // long hair, behind the head
+
+    // legs + boots
+    const l1 = Math.max(0, sw) * 6, l2 = Math.max(0, -sw) * 6;
+    R(-10, -42, 9, 40 - l1, 4, L.pants);
+    R(1, -42, 9, 40 - l2, 4, L.pants);
+    R(-11, -7 - l1, 12, 7, 3, L.boots);
+    R(0, -7 - l2, 13, 7, 3, L.boots);
+
+    // body
+    if (L.vest) {
+      R(-14, -76, 28, 38, 8, L.undershirt);
+      R(-13, -74, 26, 34, 7, L.shirt); // safety vest
+      c.fillStyle = "rgba(255,255,255,.9)";
+      c.fillRect(-13 * u, -62 * u, 26 * u, 3 * u);
+      c.fillRect(-13 * u, -52 * u, 26 * u, 3 * u);
+    } else {
+      R(-14, -76, 28, 38, 9, L.shirt);
+    }
+
+    // tool: where the hands hold it and at what angle (0 = straight down, positive = tip forward)
+    let hx, hy, ang;
+    const len = 58;
+    if (walking) { hx = 10; hy = -60; ang = pose.tool === "pison" ? 0.1 : 0.45; }
+    else if (pose.tool === "pison") { hx = 13; hy = -60 - t * 22; ang = 0.12; }
+    else { hx = 12; hy = -58 - t * 14; ang = 0.55 + t * 0.85; }
+    const sx = Math.sin(ang), cy = Math.cos(ang);
+    const tipX = hx + sx * len, tipY = hy + cy * len;
+    c.strokeStyle = "#a0703c";
+    c.lineWidth = 4 * u;
+    seg(hx - sx * 10, hy - cy * 10, tipX, tipY);
+    c.save();
+    c.translate(tipX * u, tipY * u);
+    c.rotate(-ang);
+    if (pose.tool === "pison") {
+      c.fillStyle = "#5d6570";
+      rrect(c, -9 * u, -3 * u, 18 * u, 7 * u, 1.5 * u); c.fill();
+    } else {
+      c.fillStyle = "#9aa3ad";
+      c.beginPath();
+      c.moveTo(-7 * u, -4 * u); c.lineTo(7 * u, -4 * u); c.lineTo(5 * u, 10 * u);
+      c.quadraticCurveTo(0, 13 * u, -5 * u, 10 * u);
+      c.closePath(); c.fill();
+      if (pose.phase >= 0 && pose.phase < 0.6) { c.fillStyle = "#1f2226"; dot(0, 4, 5); } // a scoop of asphalt
+    }
+    c.restore();
+
+    // arms + gloves
+    const h2x = hx + sx * 14, h2y = hy + cy * 14;
+    c.strokeStyle = L.skin;
+    c.lineWidth = 6 * u;
+    seg(-7, -70, h2x, h2y);
+    seg(7, -70, hx, hy);
+    c.fillStyle = L.glove;
+    dot(hx, hy, 4);
+    dot(h2x, h2y, 4);
+
+    // head
+    if (kind === "hombre") R(-12, -93, 11, 11, 4, L.hair);
+    c.fillStyle = L.skin;
+    dot(1, -88, 12);
+    c.fillStyle = "#283543";
+    dot(6, -89, 1.7);
+    c.strokeStyle = "#283543";
+    c.lineWidth = 1.4 * u;
+    c.beginPath(); c.arc(5 * u, -84 * u, 3 * u, 0.2, 1.2); c.stroke();
+
+    // headwear: pink cap / yellow hard hat
+    c.fillStyle = L.hat;
+    if (kind === "mujer") {
+      c.beginPath(); c.arc(1 * u, -91 * u, 13 * u, Math.PI, 0); c.fill();
+      rrect(c, 3 * u, -93 * u, 17 * u, 4.5 * u, 2 * u); c.fill();
+    } else {
+      c.beginPath(); c.arc(1 * u, -91 * u, 14 * u, Math.PI, 0); c.fill();
+      rrect(c, -15 * u, -93 * u, 33 * u, 4 * u, 2 * u); c.fill();
+      c.strokeStyle = L.hatEdge;
+      c.lineWidth = 2 * u;
+      seg(1, -104, 1, -93);
+    }
+    c.restore();
   }
 
   function blob(x, y, r, wobble) {
@@ -420,6 +642,8 @@
     if (game) {
       drawPotholes();
       drawCars();
+      const w = game.worker;
+      drawWorker(ctx, w.x, w.y, workerSize(), workerKind, { face: w.face, tool: w.tool, phase: w.act > 0 ? 1 - w.act / ACTION_TIME : -1, walk: w.walk });
       drawFx();
     }
     ctx.restore();
@@ -450,7 +674,7 @@
         if (c.lane !== p.lane) return false;
         const cy = c.ry * H + ch / 2;
         if (cy > y) return false;
-        return (y - cy) / (c.speed * H) < 1.1;
+        return c.v > 0 && (y - cy) / (c.v * H) < 1.1;
       });
       if (danger) {
         const pulse = 0.5 + 0.5 * Math.sin(performance.now() / 90);
@@ -459,6 +683,13 @@
         ctx.beginPath(); ctx.arc(x, y, r + 10 + pulse * 4, 0, Math.PI * 2); ctx.stroke();
       }
 
+      if (p === game.worker.target) {
+        ctx.strokeStyle = COLORS.pink;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 6]);
+        ctx.beginPath(); ctx.arc(x, y, r * 1.18 + 14, 0, Math.PI * 2); ctx.stroke();
+        ctx.setLineDash([]);
+      }
       ctx.fillStyle = COLORS.rim;
       blob(x, y, r * 1.18, p.wobble); ctx.fill();
       ctx.fillStyle = COLORS.hole;
@@ -540,6 +771,7 @@
     root.hidden = false;
     document.documentElement.style.overflow = "hidden";
     resize();
+    syncPicker();
     game = newGame();
     state = "intro";
     updateHud();

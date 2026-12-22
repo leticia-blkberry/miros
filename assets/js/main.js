@@ -40,7 +40,7 @@ function renderHeader() {
   <header class="site-header">
     <nav class="container nav" aria-label="Principal">
       <a class="brand" href="index.html">
-        <img src="assets/img/logo.jpeg" alt="MIROS" width="51" height="34">
+        <img src="assets/img/logo.jpeg" alt="MIROS" width="61" height="41">
         <span>Miroslava Terrazas</span>
       </a>
       <button class="nav-toggle" aria-expanded="false" aria-controls="nav-links" aria-label="Abrir menú">${ICONS.menu}</button>
