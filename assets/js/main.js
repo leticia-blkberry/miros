@@ -196,7 +196,47 @@ function openMailFallback(form, data) {
   location.href = `mailto:${CONFIG.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(lines.join("\n"))}`;
 }
 
+/* ---------- Easter egg: ¡Tapa el Bache! ----------
+   Three hidden ways in: tap the home hero photo 5 times, type "bache", or open a page with #bache.
+   The game script is only downloaded when one of them is used. */
+function openBacheGame() {
+  if (window.BacheGame) return window.BacheGame.open();
+  if (document.querySelector("script[data-bache]")) return;
+  const s = document.createElement("script");
+  s.src = "assets/js/bache-game.js";
+  s.dataset.bache = "";
+  s.onload = () => window.BacheGame.open();
+  document.head.appendChild(s);
+}
+
+function initEasterEgg() {
+  const photo = document.querySelector(".hero-photo");
+  if (photo) {
+    let taps = [];
+    photo.addEventListener("click", () => {
+      const now = Date.now();
+      taps = taps.filter((t) => now - t < 2500);
+      taps.push(now);
+      if (taps.length >= 5) { taps = []; openBacheGame(); }
+    });
+  }
+
+  const secret = "bache";
+  let typed = "";
+  document.addEventListener("keydown", (ev) => {
+    if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.key.length !== 1) return;
+    if (ev.target.closest("input, textarea, select, [contenteditable]")) return;
+    typed = (typed + ev.key.toLowerCase()).slice(-secret.length);
+    if (typed === secret) { typed = ""; openBacheGame(); }
+  });
+
+  const checkHash = () => { if (location.hash === "#bache") openBacheGame(); };
+  window.addEventListener("hashchange", checkHash);
+  checkHash();
+}
+
 renderHeader();
 renderFooter();
 initReveal();
 initForms();
+initEasterEgg();
